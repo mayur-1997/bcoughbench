@@ -1,0 +1,16 @@
+# Data, audio, embeddings and checkpoints are never committed
+datasets/
+feature/
+cks/
+*.wav
+*.npy
+*.npz
+*.pt
+*.pth
+*.ckpt
+*.log
+
+# Python / OS
+__pycache__/
+*.pyc
+.DS_Store

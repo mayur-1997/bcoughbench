@@ -1,0 +1,184 @@
+diff --git a/src/model/models_eval.py b/src/model/models_eval.py
+index 32b1dd8..38f9223 100644
+--- a/src/model/models_eval.py
++++ b/src/model/models_eval.py
+@@ -168,13 +168,34 @@ class AudioClassifier(pl.LightningModule):
+         predicted = np.concatenate([output[1] for output in all_outputs])
+         probs = np.concatenate([output[2] for output in all_outputs])
+ 
++        # AUROC
+         auroc = AUROC(task="multiclass", num_classes=self.classes)
+         auc = auroc(torch.from_numpy(probs), torch.from_numpy(y))
+-        
+         print("test_auc", auc)
+         self.log("test_auc", auc)
+-        
+-        self.test_step_outputs.clear() 
++
++        # Se@Sp95 (binary tasks only)
++        if self.classes == 2:
++            from sklearn.metrics import roc_curve
++            fpr, tpr, _ = roc_curve(y, probs[:, 1])
++            spec = 1.0 - fpr
++            idx = np.where(spec >= 0.95)[0]
++            se_at_sp95 = float(tpr[idx[-1]]) if len(idx) > 0 else float("nan")
++            print(f"test_se_at_sp95 {se_at_sp95:.4f}")
++            self.log("test_se_at_sp95", se_at_sp95)
++
++        # ECE (10 equal-width bins)
++        conf = probs[:, 1] if self.classes == 2 else probs.max(axis=1)
++        correct = (y == 1).astype(float) if self.classes == 2 else (predicted == y).astype(float)
++        ece = 0.0
++        for lo, hi in zip(np.linspace(0,1,11)[:-1], np.linspace(0,1,11)[1:]):
++            mask = (conf > lo) & (conf <= hi)
++            if mask.sum() > 0:
++                ece += (mask.sum() / len(y)) * abs(conf[mask].mean() - correct[mask].mean())
++        print(f"test_ece {ece:.4f}")
++        self.log("test_ece", ece)
++
++        self.test_step_outputs.clear()
+         return auc
+ 
+     def configure_optimizers(self):
+@@ -198,6 +219,13 @@ class AudioClassifierAudioMAE(pl.LightningModule):
+                 nn.ReLU(inplace=True),
+                 nn.Linear(feat_dim, classes)
+             )
++        elif head == 'mlp_small':
++            self.head = nn.Sequential(
++                nn.Linear(feat_dim, 256),
++                nn.ReLU(inplace=True),
++                nn.Dropout(0.3),
++                nn.Linear(256, output_dim)
++            )
+         else:
+             raise NotImplementedError(
+                 'head not supported: {}'.format(head))
+@@ -312,13 +340,34 @@ class AudioClassifierAudioMAE(pl.LightningModule):
+         predicted = np.concatenate([output[1] for output in all_outputs])
+         probs = np.concatenate([output[2] for output in all_outputs])
+ 
++        # AUROC
+         auroc = AUROC(task="multiclass", num_classes=self.classes)
+         auc = auroc(torch.from_numpy(probs), torch.from_numpy(y))
+-        
+         print("test_auc", auc)
+         self.log("test_auc", auc)
+-        
+-        self.test_step_outputs.clear() 
++
++        # Se@Sp95 (binary tasks only)
++        if self.classes == 2:
++            from sklearn.metrics import roc_curve
++            fpr, tpr, _ = roc_curve(y, probs[:, 1])
++            spec = 1.0 - fpr
++            idx = np.where(spec >= 0.95)[0]
++            se_at_sp95 = float(tpr[idx[-1]]) if len(idx) > 0 else float("nan")
++            print(f"test_se_at_sp95 {se_at_sp95:.4f}")
++            self.log("test_se_at_sp95", se_at_sp95)
++
++        # ECE (10 equal-width bins)
++        conf = probs[:, 1] if self.classes == 2 else probs.max(axis=1)
++        correct = (y == 1).astype(float) if self.classes == 2 else (predicted == y).astype(float)
++        ece = 0.0
++        for lo, hi in zip(np.linspace(0,1,11)[:-1], np.linspace(0,1,11)[1:]):
++            mask = (conf > lo) & (conf <= hi)
++            if mask.sum() > 0:
++                ece += (mask.sum() / len(y)) * abs(conf[mask].mean() - correct[mask].mean())
++        print(f"test_ece {ece:.4f}")
++        self.log("test_ece", ece)
++
++        self.test_step_outputs.clear()
+         return auc
+ 
+     def configure_optimizers(self):
+@@ -563,13 +612,34 @@ class AudioClassifierCLAP(pl.LightningModule):
+         predicted = np.concatenate([output[1] for output in all_outputs])
+         probs = np.concatenate([output[2] for output in all_outputs])
+ 
++        # AUROC
+         auroc = AUROC(task="multiclass", num_classes=self.classes)
+         auc = auroc(torch.from_numpy(probs), torch.from_numpy(y))
+-        
+         print("test_auc", auc)
+         self.log("test_auc", auc)
+-        
+-        self.test_step_outputs.clear() 
++
++        # Se@Sp95 (binary tasks only)
++        if self.classes == 2:
++            from sklearn.metrics import roc_curve
++            fpr, tpr, _ = roc_curve(y, probs[:, 1])
++            spec = 1.0 - fpr
++            idx = np.where(spec >= 0.95)[0]
++            se_at_sp95 = float(tpr[idx[-1]]) if len(idx) > 0 else float("nan")
++            print(f"test_se_at_sp95 {se_at_sp95:.4f}")
++            self.log("test_se_at_sp95", se_at_sp95)
++
++        # ECE (10 equal-width bins)
++        conf = probs[:, 1] if self.classes == 2 else probs.max(axis=1)
++        correct = (y == 1).astype(float) if self.classes == 2 else (predicted == y).astype(float)
++        ece = 0.0
++        for lo, hi in zip(np.linspace(0,1,11)[:-1], np.linspace(0,1,11)[1:]):
++            mask = (conf > lo) & (conf <= hi)
++            if mask.sum() > 0:
++                ece += (mask.sum() / len(y)) * abs(conf[mask].mean() - correct[mask].mean())
++        print(f"test_ece {ece:.4f}")
++        self.log("test_ece", ece)
++
++        self.test_step_outputs.clear()
+         return auc
+ 
+     def configure_optimizers(self):
+@@ -701,13 +771,34 @@ class LinearHead(pl.LightningModule):
+         predicted = np.concatenate([output[1] for output in all_outputs])
+         probs = np.concatenate([output[2] for output in all_outputs])
+ 
++        # AUROC
+         auroc = AUROC(task="multiclass", num_classes=self.classes)
+         auc = auroc(torch.from_numpy(probs), torch.from_numpy(y))
+-        
+         print("test_auc", auc)
+         self.log("test_auc", auc)
+-        
+-        self.test_step_outputs.clear() 
++
++        # Se@Sp95 (binary tasks only)
++        if self.classes == 2:
++            from sklearn.metrics import roc_curve
++            fpr, tpr, _ = roc_curve(y, probs[:, 1])
++            spec = 1.0 - fpr
++            idx = np.where(spec >= 0.95)[0]
++            se_at_sp95 = float(tpr[idx[-1]]) if len(idx) > 0 else float("nan")
++            print(f"test_se_at_sp95 {se_at_sp95:.4f}")
++            self.log("test_se_at_sp95", se_at_sp95)
++
++        # ECE (10 equal-width bins)
++        conf = probs[:, 1] if self.classes == 2 else probs.max(axis=1)
++        correct = (y == 1).astype(float) if self.classes == 2 else (predicted == y).astype(float)
++        ece = 0.0
++        for lo, hi in zip(np.linspace(0,1,11)[:-1], np.linspace(0,1,11)[1:]):
++            mask = (conf > lo) & (conf <= hi)
++            if mask.sum() > 0:
++                ece += (mask.sum() / len(y)) * abs(conf[mask].mean() - correct[mask].mean())
++        print(f"test_ece {ece:.4f}")
++        self.log("test_ece", ece)
++
++        self.test_step_outputs.clear()
+         return auc
+ 
+     def configure_optimizers(self):
+@@ -737,6 +828,13 @@ class LinearHeadR(pl.LightningModule):
+                 nn.ReLU(inplace=True),
+                 nn.Linear(feat_dim, output_dim)
+             )
++        elif head == 'mlp_small':
++            self.head = nn.Sequential(
++                nn.Linear(feat_dim, 256),
++                nn.ReLU(inplace=True),
++                nn.Dropout(0.3),
++                nn.Linear(256, output_dim)
++            )
+         else:
+             raise NotImplementedError(
+                 'head not supported: {}'.format(head))

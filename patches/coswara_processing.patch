@@ -1,0 +1,18 @@
+diff --git a/src/benchmark/processing/coswara_processing.py b/src/benchmark/processing/coswara_processing.py
+index cb573d2..644b5e8 100644
+--- a/src/benchmark/processing/coswara_processing.py
++++ b/src/benchmark/processing/coswara_processing.py
+@@ -260,11 +260,11 @@ def extract_and_save_embeddings(feature, modality, label="sex", input_sec=8, dim
+     broad_modality = modality.split("-")[0]
+     if input_sec == 2:
+         audio_images = np.load(
+-            feature_dir + "{}_aligned_spec_pad2_{}_w_{}.npz".format(broad_modality, modality, label))
++            feature_dir + "{}_aligned_spec_pad2_{}_w_{}.npz".format(broad_modality, modality, label), allow_pickle=True)
+     else:
+         # default 8
+         audio_images = np.load(
+-            feature_dir + "{}_aligned_spec_{}_w_{}.npz".format(broad_modality, modality, label))
++            feature_dir + "{}_aligned_spec_{}_w_{}.npz".format(broad_modality, modality, label), allow_pickle=True)
+     audio_images = [audio_images[f] for f in audio_images.files]
+     opera_features = extract_opera_feature(
+         audio_images,  pretrain=feature, from_spec=True, input_sec=input_sec, dim=dim)
